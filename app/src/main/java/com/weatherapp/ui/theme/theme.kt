@@ -1,6 +1,8 @@
 package com.weatherapp.ui.theme
 
+import android.app.Activity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -8,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 
@@ -71,12 +74,17 @@ fun WeatherAppTheme(
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    // "view.window" ki koi property nahi hoti — android.view.View ke paas window kabhi nahi hota,
+    // Window sirf hosting Activity se milti hai, isliye view.context ko Activity me cast karte hain.
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
-            val windowInsetsController = WindowCompat.getInsetsController(view.window, view.window.decorView)
-            windowInsetsController.isAppearanceLightStatusBars = !darkTheme
-            windowInsetsController.isAppearanceLightNavigationBars = !darkTheme
+            val window = (view.context as? Activity)?.window
+            if (window != null) {
+                val windowInsetsController = WindowCompat.getInsetsController(window, view)
+                windowInsetsController.isAppearanceLightStatusBars = !darkTheme
+                windowInsetsController.isAppearanceLightNavigationBars = !darkTheme
+            }
         }
     }
 
@@ -92,12 +100,12 @@ object Typography {
     val displayLarge = androidx.compose.material3.Typography().displayLarge.copy(
         fontFamily = androidx.compose.ui.text.font.FontFamily.Default,
         fontWeight = androidx.compose.ui.text.font.FontWeight.W900,
-        letterSpacing = androidx.compose.ui.unit.sp(-1.5)
+        letterSpacing = (-1.5).sp
     )
     val displayMedium = androidx.compose.material3.Typography().displayMedium.copy(
         fontFamily = androidx.compose.ui.text.font.FontFamily.Default,
         fontWeight = androidx.compose.ui.text.font.FontWeight.W800,
-        letterSpacing = androidx.compose.ui.unit.sp(-0.5)
+        letterSpacing = (-0.5).sp
     )
     val headlineLarge = androidx.compose.material3.Typography().headlineLarge.copy(
         fontFamily = androidx.compose.ui.text.font.FontFamily.Default,
