@@ -7,5 +7,5 @@ import javax.inject.Inject
 class DeleteLocationUseCase @Inject constructor(
     private val repository: WeatherRepository
 ) {
-    operator fun invoke(location: SavedLocation) = repository.deleteLocation(location)
+    suspend operator fun invoke(location: SavedLocation) = repository.deleteLocation(location)
 }
