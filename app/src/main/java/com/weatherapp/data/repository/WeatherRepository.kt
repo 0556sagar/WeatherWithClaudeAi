@@ -76,44 +76,44 @@ class WeatherRepository @Inject constructor(
 
     suspend fun getCurrentWeather(lat: Double, lon: Double): Result<CurrentWeather> {
         return withContext(Dispatchers.IO) {
-        try {
-                val body = fetchBundle(lat, lon) ?: return Result.Failure(Exception("Open-Meteo से data nahi mila"))
+            try {
+                val body = fetchBundle(lat, lon) ?: return@withContext Result.Failure(Exception("Open-Meteo से data nahi mila"))
                 val location = fetchLocationName(lat, lon)
                 Result.Success(body.toCurrentWeather(
                     cityName = location?.cityName ?: "Current Location",
                     country = location?.country ?: ""
                 ))
-        } catch (e: Exception) {
-            Result.Failure(e)
-        }
+            } catch (e: Exception) {
+                Result.Failure(e)
+            }
         }
     }
 
     suspend fun getHourlyForecast(lat: Double, lon: Double): Result<List<HourlyForecast>> {
         return withContext(Dispatchers.IO) {
-        try {
-                val body = fetchBundle(lat, lon) ?: return Result.Failure(Exception("Open-Meteo से data nahi mila"))
+            try {
+                val body = fetchBundle(lat, lon) ?: return@withContext Result.Failure(Exception("Open-Meteo से data nahi mila"))
                 Result.Success(body.toHourlyForecasts())
-        } catch (e: Exception) {
-            Result.Failure(e)
-        }
+            } catch (e: Exception) {
+                Result.Failure(e)
+            }
         }
     }
 
     suspend fun getDailyForecast(lat: Double, lon: Double): Result<List<DailyForecast>> {
         return withContext(Dispatchers.IO) {
-        try {
-                val body = fetchBundle(lat, lon) ?: return Result.Failure(Exception("Open-Meteo से data nahi mila"))
+            try {
+                val body = fetchBundle(lat, lon) ?: return@withContext Result.Failure(Exception("Open-Meteo से data nahi mila"))
                 Result.Success(body.toDailyForecasts())
-        } catch (e: Exception) {
-            Result.Failure(e)
-        }
+            } catch (e: Exception) {
+                Result.Failure(e)
+            }
         }
     }
 
     suspend fun getAirQuality(lat: Double, lon: Double): Result<AirQuality> {
         return withContext(Dispatchers.IO) {
-        try {
+            try {
                 val params = mapOf(
                     "latitude" to lat.toString(),
                     "longitude" to lon.toString(),
@@ -126,15 +126,15 @@ class WeatherRepository @Inject constructor(
                 } else {
                     Result.Failure(Exception("Air Quality API error: ${response.code()}"))
                 }
-        } catch (e: Exception) {
-            Result.Failure(e)
-        }
+            } catch (e: Exception) {
+                Result.Failure(e)
+            }
         }
     }
 
     suspend fun searchCities(query: String): Result<List<SavedLocation>> {
         return withContext(Dispatchers.IO) {
-        try {
+            try {
                 val params = mapOf("name" to query, "count" to "8", "language" to "en", "format" to "json")
                 val response = apiService.searchCities(FreeWeatherApi.GEOCODING_URL, params).execute()
                 if (response.isSuccessful) {
@@ -142,19 +142,19 @@ class WeatherRepository @Inject constructor(
                 } else {
                     Result.Failure(Exception("Geocoding API error: ${response.code()}"))
                 }
-        } catch (e: Exception) {
-            Result.Failure(e)
-        }
+            } catch (e: Exception) {
+                Result.Failure(e)
+            }
         }
     }
 
     suspend fun reverseGeocode(lat: Double, lon: Double): Result<SavedLocation?> {
         return withContext(Dispatchers.IO) {
-        try {
+            try {
                 Result.Success(fetchLocationName(lat, lon))
-        } catch (e: Exception) {
-            Result.Failure(e)
-        }
+            } catch (e: Exception) {
+                Result.Failure(e)
+            }
         }
     }
 
