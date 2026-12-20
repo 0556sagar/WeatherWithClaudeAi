@@ -8,7 +8,7 @@ import javax.inject.Inject
 class ReverseGeocodeUseCase @Inject constructor(
     private val repository: WeatherRepository
 ) {
-    operator fun invoke(lat: Double, lon: Double): Result<SavedLocation?> {
+    suspend operator fun invoke(lat: Double, lon: Double): Result<SavedLocation?> {
         return repository.reverseGeocode(lat, lon)
     }
 }

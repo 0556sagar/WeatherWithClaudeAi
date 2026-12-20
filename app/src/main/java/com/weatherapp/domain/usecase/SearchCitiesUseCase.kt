@@ -8,7 +8,7 @@ import javax.inject.Inject
 class SearchCitiesUseCase @Inject constructor(
     private val repository: WeatherRepository
 ) {
-    operator fun invoke(query: String): Result<List<SavedLocation>> {
+    suspend operator fun invoke(query: String): Result<List<SavedLocation>> {
         return repository.searchCities(query)
     }
 }

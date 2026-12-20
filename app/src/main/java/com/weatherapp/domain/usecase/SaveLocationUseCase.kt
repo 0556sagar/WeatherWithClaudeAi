@@ -7,5 +7,5 @@ import javax.inject.Inject
 class SaveLocationUseCase @Inject constructor(
     private val repository: WeatherRepository
 ) {
-    operator fun invoke(location: SavedLocation) = repository.saveLocation(location)
+    suspend operator fun invoke(location: SavedLocation) = repository.saveLocation(location)
 }

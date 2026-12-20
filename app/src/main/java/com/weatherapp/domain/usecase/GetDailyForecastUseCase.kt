@@ -8,7 +8,7 @@ import javax.inject.Inject
 class GetDailyForecastUseCase @Inject constructor(
     private val repository: WeatherRepository
 ) {
-    operator fun invoke(lat: Double, lon: Double): Result<List<DailyForecast>> {
+    suspend operator fun invoke(lat: Double, lon: Double): Result<List<DailyForecast>> {
         return repository.getDailyForecast(lat, lon)
     }
 }

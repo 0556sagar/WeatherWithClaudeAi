@@ -7,5 +7,5 @@ import javax.inject.Inject
 class SetCurrentLocationUseCase @Inject constructor(
     private val repository: WeatherRepository
 ) {
-    operator fun invoke(location: SavedLocation) = repository.setCurrentLocation(location)
+    suspend operator fun invoke(location: SavedLocation) = repository.setCurrentLocation(location)
 }
