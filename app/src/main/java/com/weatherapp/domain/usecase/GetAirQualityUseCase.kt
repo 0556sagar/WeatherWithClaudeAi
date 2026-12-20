@@ -8,7 +8,7 @@ import javax.inject.Inject
 class GetAirQualityUseCase @Inject constructor(
     private val repository: WeatherRepository
 ) {
-    operator fun invoke(lat: Double, lon: Double): Result<AirQuality> {
+    suspend operator fun invoke(lat: Double, lon: Double): Result<AirQuality> {
         return repository.getAirQuality(lat, lon)
     }
 }
