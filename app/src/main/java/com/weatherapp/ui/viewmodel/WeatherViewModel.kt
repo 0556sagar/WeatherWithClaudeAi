@@ -1,10 +1,5 @@
 package com.weatherapp.ui.viewmodel
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.weatherapp.data.model.AirQuality
@@ -34,25 +29,25 @@ class WeatherViewModel @Inject constructor(
     private val reverseGeocode: ReverseGeocodeUseCase
 ) : ViewModel() {
 
-    private val _currentWeather = mutableStateOf<CurrentWeather?>(null)
+    private val _currentWeather = MutableStateFlow<CurrentWeather?>(null)
     val currentWeather: StateFlow<CurrentWeather?> = _currentWeather.asStateFlow()
 
-    private val _hourlyForecast = mutableStateOf<List<HourlyForecast>>(emptyList())
+    private val _hourlyForecast = MutableStateFlow<List<HourlyForecast>>(emptyList())
     val hourlyForecast: StateFlow<List<HourlyForecast>> = _hourlyForecast.asStateFlow()
 
-    private val _dailyForecast = mutableStateOf<List<DailyForecast>>(emptyList())
+    private val _dailyForecast = MutableStateFlow<List<DailyForecast>>(emptyList())
     val dailyForecast: StateFlow<List<DailyForecast>> = _dailyForecast.asStateFlow()
 
-    private val _airQuality = mutableStateOf<AirQuality?>(null)
+    private val _airQuality = MutableStateFlow<AirQuality?>(null)
     val airQuality: StateFlow<AirQuality?> = _airQuality.asStateFlow()
 
-    private val _isLoading = mutableStateOf(false)
+    private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
-    private val _error = mutableStateOf<String?>(null)
+    private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
 
-    private val _currentLocation = mutableStateOf<SavedLocation?>(null)
+    private val _currentLocation = MutableStateFlow<SavedLocation?>(null)
     val currentLocation: StateFlow<SavedLocation?> = _currentLocation.asStateFlow()
 
     fun loadWeather(lat: Double, lon: Double) {
