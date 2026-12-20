@@ -544,11 +544,13 @@ fun HourlyForecastSection(hourlyForecast: List<com.weatherapp.data.model.HourlyF
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            Row(
+            // Pehle ye ek plain (non-scrolling) Row tha, 12 items fillMaxWidth() me force kiye
+            // jaate the — screen se bahar wale items na dikhte the na scroll hote the.
+            androidx.compose.foundation.lazy.LazyRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                hourlyForecast.take(12).forEachIndexed { index, hour ->
+                androidx.compose.foundation.lazy.itemsIndexed(hourlyForecast.take(12)) { index, hour ->
                     val isFirst = index == 0
                     val timeText = if (isFirst) "Now" else formatTime(hour.time.toLong() * 1000L)
 
@@ -1114,20 +1116,124 @@ fun ErrorScreen(error: String, onRetry: () -> Unit) {
     }
 }
 
+private data class ParticleSeed(
+    val xFraction: Float,
+    val startYFraction: Float,
+    val speed: Float,
+    val size: Float,
+    val swayPhase: Float,
+    val alpha: Float
+)
+
+/**
+ * Pehle ye function khali tha (sirf ek comment "particles would be rendered here", koi draw call
+ * nahi) — ab condition ke hisaab se asli animated particles (baarish/barf/fog) banata hai.
+ */
 @Composable
 fun WeatherBackgroundParticles(condition: String) {
     val particleCount = when (condition.lowercase()) {
-        "rain", "drizzle" -> 50
-        "snow" -> 40
-        "thunderstorm" -> 30
-        "clouds" -> 15
-        "mist", "fog", "haze" -> 20
-        else -> 10
+        "rain", "drizzle" -> 60
+        "snow" -> 45
+        "thunderstorm" -> 40
+        "clouds" -> 10
+        "mist", "fog", "haze" -> 6
+        else -> 14
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        // Particles would be rendered here with Canvas
-        // For performance, we're keeping this simple
+    val seeds = remember(condition, particleCount) {
+        val rnd = kotlin.random.Random(condition.hashCode())
+        List(particleCount) {
+            ParticleSeed(
+                xFraction = rnd.nextFloat(),
+                startYFraction = rnd.nextFloat(),
+                speed = 0.6f + rnd.nextFloat() * 0.8f,
+                size = 1f + rnd.nextFloat() * 2.5f,
+                swayPhase = rnd.nextFloat() * 6.28f,
+                alpha = 0.25f + rnd.nextFloat() * 0.45f
+            )
+        }
+    }
+
+    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "particles")
+    val cycle by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = tween(durationMillis = 9000, easing = androidx.compose.animation.core.LinearEasing)
+        ),
+        label = "particle_cycle"
+    )
+    val drift by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = tween(durationMillis = 20000, easing = androidx.compose.animation.core.LinearEasing)
+        ),
+        label = "fog_drift"
+    )
+
+    val lower = condition.lowercase()
+    if (lower == "clouds" || lower == "mist" || lower == "fog" || lower == "haze") {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            seeds.forEach { p ->
+                val x = ((p.xFraction + drift * p.speed * 0.3f) % 1.2f - 0.1f) * w
+                val y = p.startYFraction * h * 0.6f
+                drawOval(
+                    color = Color.White.copy(alpha = p.alpha * 0.3f),
+                    topLeft = Offset(x, y),
+                    size = androidx.compose.ui.geometry.Size(140f + p.size * 40f, 36f + p.size * 10f)
+                )
+            }
+        }
+    } else {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            when (lower) {
+                "rain", "drizzle", "thunderstorm" -> seeds.forEach { p ->
+                    val progress = (p.startYFraction + cycle * p.speed) % 1f
+                    val x = p.xFraction * w
+                    val y = progress * (h + 60f) - 30f
+                    val length = 14f + p.size * 6f
+                    drawLine(
+                        color = Color(0xFF9ED8FF).copy(alpha = p.alpha),
+                        start = Offset(x, y),
+                        end = Offset(x - 2f, y + length),
+                        strokeWidth = p.size
+                    )
+                }
+                "snow" -> seeds.forEach { p ->
+                    val progress = (p.startYFraction + cycle * p.speed * 0.35f) % 1f
+                    val sway = sin(cycle * 6.28f * 2 + p.swayPhase) * 18f
+                    val x = p.xFraction * w + sway
+                    val y = progress * (h + 20f) - 10f
+                    drawCircle(
+                        color = Color.White.copy(alpha = p.alpha),
+                        radius = p.size * 2.2f,
+                        center = Offset(x, y)
+                    )
+                }
+                else -> seeds.forEach { p ->
+                    val sway = sin(cycle * 6.28f + p.swayPhase) * 10f
+                    val x = p.xFraction * w + sway
+                    val y = p.startYFraction * h
+                    drawCircle(
+                        color = Color.White.copy(alpha = p.alpha * 0.5f),
+                        radius = p.size,
+                        center = Offset(x, y)
+                    )
+                }
+            }
+
+            if (lower == "thunderstorm") {
+                val flashT = cycle % 1f
+                if (flashT < 0.04f) {
+                    drawRect(color = Color.White.copy(alpha = (0.04f - flashT) * 6f))
+                }
+            }
+        }
     }
 }
 
