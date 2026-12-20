@@ -4,30 +4,18 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.window.Dialog
-import androidx.core.content.ContextCompat
-import com.weatherapp.ui.util.fetchDeviceLocation
-import com.weatherapp.ui.viewmodel.SavedLocationsViewModel
-import kotlinx.coroutines.launch
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateFloatAsState
-import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,51 +24,62 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.PorterDuffColorFilter
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.Measurable
-import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.core.content.ContextCompat
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.weatherapp.R
-import com.weatherapp.ui.components.LiquidGlassCard
 import com.weatherapp.ui.components.LiquidGlassButton
+import com.weatherapp.ui.components.LiquidGlassCard
 import com.weatherapp.ui.components.LiquidGlassProgressIndicator
-import com.weatherapp.ui.theme.WeatherAppTheme
-import com.weatherapp.ui.theme.Typography
+import com.weatherapp.ui.util.fetchDeviceLocation
+import com.weatherapp.ui.util.formatDate
 import com.weatherapp.ui.util.formatTemperature
 import com.weatherapp.ui.util.formatTime
-import com.weatherapp.ui.util.formatDate
-import com.weatherapp.ui.util.getWeatherIcon
-import com.weatherapp.ui.util.getWeatherBackground
-import com.weatherapp.ui.util.getAQIDescription
 import com.weatherapp.ui.util.getAQIColor
+import com.weatherapp.ui.util.getAQIDescription
+import com.weatherapp.ui.util.getWeatherBackground
+import com.weatherapp.ui.util.getWeatherIcon
+import com.weatherapp.ui.viewmodel.SavedLocationsViewModel
 import com.weatherapp.ui.viewmodel.WeatherViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.util.Locale
 import kotlin.math.roundToInt
-import javax.inject.Inject
-import androidx.hilt.navigation.compose.hiltViewModel
+import kotlin.math.sin
 
 @Composable
 fun WeatherScreen(
@@ -158,7 +157,8 @@ fun WeatherScreen(
     val backgroundColor by animateColorAsState(
         targetValue = currentWeather?.let { getWeatherBackground(it.condition, it.timestamp, it.timezoneOffset) }
             ?: Color(0xFF0A0E17),
-        animationSpec = tween(1000)
+        animationSpec = tween(1000),
+        label = "bgColor"
     )
 
     val parallaxOffset = remember { mutableStateOf(0f) }
@@ -243,7 +243,7 @@ fun LocationSearchDialog(
     val isSearching by savedLocationsViewModel.isSearching.collectAsStateWithLifecycle()
     val searchError by savedLocationsViewModel.searchError.collectAsStateWithLifecycle()
 
-    androidx.compose.runtime.DisposableEffect(Unit) {
+    DisposableEffect(Unit) {
         onDispose { savedLocationsViewModel.clearSearch() }
     }
 
@@ -260,7 +260,7 @@ fun LocationSearchDialog(
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp
                 )
-                androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 BasicTextField(
                     value = query,
@@ -269,21 +269,21 @@ fun LocationSearchDialog(
                         savedLocationsViewModel.searchCities(it)
                     },
                     singleLine = true,
-                    textStyle = androidx.compose.ui.text.TextStyle(
+                    textStyle = TextStyle(
                         color = Color.White,
                         fontSize = 16.sp
                     ),
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                    keyboardOptions = KeyboardOptions(
                         imeAction = ImeAction.Search
                     ),
-                    cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.White),
+                    cursorBrush = SolidColor(Color.White),
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(10.dp))
                         .padding(12.dp)
                 )
 
-                androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 when {
                     isSearching -> {
@@ -304,7 +304,7 @@ fun LocationSearchDialog(
                     else -> {
                         LazyColumn(modifier = Modifier.height(260.dp)) {
                             items(results) { place ->
-                                androidx.compose.foundation.layout.Row(
+                                Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable { onLocationSelected(place) }
@@ -335,19 +335,19 @@ fun WeatherContent(
     dailyForecast: List<com.weatherapp.data.model.DailyForecast>,
     airQuality: com.weatherapp.data.model.AirQuality?,
     currentLocation: com.weatherapp.data.model.SavedLocation?,
-    parallaxOffset: androidx.compose.runtime.MutableState<Float>
+    parallaxOffset: MutableState<Float>
 ) {
-    val scrollState = remember { androidx.compose.foundation.gestures.ScrollState(0) }
+    val scrollState = rememberScrollState()
     val animatedScroll = remember { mutableStateOf(0f) }
 
     LaunchedEffect(scrollState.value) {
         animatedScroll.value = scrollState.value.toFloat()
     }
 
-    androidx.compose.foundation.layout.Box(
+    Box(
         modifier = Modifier.fillMaxSize()
     ) {
-        androidx.compose.foundation.layout.Column(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(scrollState)
@@ -384,11 +384,12 @@ fun WeatherContent(
 @Composable
 fun CurrentWeatherCard(
     weather: com.weatherapp.data.model.CurrentWeather,
-    parallaxOffset: androidx.compose.runtime.MutableState<Float>,
-    animatedScroll: androidx.compose.runtime.MutableState<Float>
+    parallaxOffset: MutableState<Float>,
+    animatedScroll: MutableState<Float>
 ) {
     val iconAnimation = remember { mutableStateOf(0f) }
     val textAnimation = remember { mutableStateOf(0f) }
+    val density = LocalDensity.current
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -403,8 +404,8 @@ fun CurrentWeatherCard(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, top = 16.dp, bottom = 8.dp)
             .height(320.dp),
-        elevation = 16.dp.toPx(),
-        cornerRadius = 32.dp.toPx()
+        elevation = with(density) { 16.dp.toPx() },
+        cornerRadius = with(density) { 32.dp.toPx() }
     ) {
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -420,13 +421,13 @@ fun CurrentWeatherCard(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    androidx.compose.material3.Icon(
-                        painter = androidx.compose.ui.res.painterResource(id = R.drawable.ic_location_filled),
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_location_filled),
                         contentDescription = "",
                         tint = Color.White.copy(alpha = 0.8f),
                         modifier = Modifier.size(18.dp)
                     )
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "${weather.cityName}, ${weather.country}",
                         fontSize = 18.sp,
@@ -435,7 +436,7 @@ fun CurrentWeatherCard(
                     )
                 }
 
-                androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
                 // Weather Icon with animation
                 Box(
@@ -443,30 +444,30 @@ fun CurrentWeatherCard(
                     contentAlignment = Alignment.Center
                 ) {
                     // Glow effect
-                    androidx.compose.foundation.Canvas(modifier = Modifier.size(160.dp)) {
+                    Canvas(modifier = Modifier.size(160.dp)) {
                         val centerX = size.width / 2f
                         val centerY = size.height / 2f
-                        val radius = 70f + 10f * kotlin.math.sin(iconAnimation.value * 0.05f)
+                        val radius = 70f + 10f * sin(iconAnimation.value * 0.05f)
 
                         drawCircle(
                             color = getWeatherIconColor(weather.condition).copy(alpha = 0.15f),
-                            center = androidx.compose.ui.geometry.Offset(centerX, centerY),
+                            center = Offset(centerX, centerY),
                             radius = radius
                         )
                     }
 
                     // Main icon
-                    androidx.compose.ui.layout.Box(
+                    Box(
                         modifier = Modifier
                             .size(120.dp)
                             .graphicsLayer {
-                                rotationZ = 5f * kotlin.math.sin(iconAnimation.value * 0.03f)
-                                scaleX = 1f + 0.05f * kotlin.math.sin(iconAnimation.value * 0.04f)
-                                scaleY = 1f + 0.05f * kotlin.math.sin(iconAnimation.value * 0.04f)
+                                rotationZ = 5f * sin(iconAnimation.value * 0.03f)
+                                scaleX = 1f + 0.05f * sin(iconAnimation.value * 0.04f)
+                                scaleY = 1f + 0.05f * sin(iconAnimation.value * 0.04f)
                             }
                     ) {
-                        androidx.compose.foundation.Image(
-                            painter = androidx.compose.ui.res.painterResource(
+                        Image(
+                            painter = painterResource(
                                 id = getWeatherIcon(weather.icon, true)
                             ),
                             contentDescription = weather.description,
@@ -475,7 +476,7 @@ fun CurrentWeatherCard(
                     }
                 }
 
-                androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 // Temperature
                 Text(
@@ -488,13 +489,15 @@ fun CurrentWeatherCard(
 
                 // Description
                 Text(
-                    text = weather.description.capitalize(),
+                    text = weather.description.replaceFirstChar {
+                        if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString()
+                    },
                     fontSize = 20.sp,
                     fontWeight = FontWeight.W400,
                     color = Color.White.copy(alpha = 0.85f)
                 )
 
-                androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
                 // Feels like & H/L
                 Row(
@@ -506,7 +509,7 @@ fun CurrentWeatherCard(
                         fontSize = 14.sp,
                         color = Color.White.copy(alpha = 0.7f)
                     )
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(24.dp))
+                    Spacer(modifier = Modifier.width(24.dp))
                     Text(
                         text = "H:${weather.tempMax.formatTemperature()} L:${weather.tempMin.formatTemperature()}",
                         fontSize = 14.sp,
@@ -520,12 +523,14 @@ fun CurrentWeatherCard(
 
 @Composable
 fun HourlyForecastSection(hourlyForecast: List<com.weatherapp.data.model.HourlyForecast>) {
+    val density = LocalDensity.current
+
     LiquidGlassCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
-        elevation = 12.dp.toPx(),
-        cornerRadius = 24.dp.toPx()
+        elevation = with(density) { 12.dp.toPx() },
+        cornerRadius = with(density) { 24.dp.toPx() }
     ) {
         Column(
             modifier = Modifier.padding(16.dp)
@@ -537,15 +542,15 @@ fun HourlyForecastSection(hourlyForecast: List<com.weatherapp.data.model.HourlyF
                 color = Color.White
             )
 
-            androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            androidx.compose.foundation.layout.Row(
+            Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 hourlyForecast.take(12).forEachIndexed { index, hour ->
                     val isFirst = index == 0
-                    val timeText = if (isFirst) "Now" else formatTime(hour.time * 1000)
+                    val timeText = if (isFirst) "Now" else formatTime(hour.time.toLong() * 1000L)
 
                     HourlyForecastItem(
                         time = timeText,
@@ -588,8 +593,8 @@ fun HourlyForecastItem(
             modifier = Modifier.size(48.dp),
             contentAlignment = Alignment.Center
         ) {
-            androidx.compose.foundation.Image(
-                painter = androidx.compose.ui.res.painterResource(
+            Image(
+                painter = painterResource(
                     id = getWeatherIcon(icon, false)
                 ),
                 contentDescription = condition,
@@ -602,8 +607,8 @@ fun HourlyForecastItem(
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                androidx.compose.material3.Icon(
-                    painter = androidx.compose.ui.res.painterResource(id = R.drawable.ic_rain),
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_rain),
                     contentDescription = "",
                     tint = Color(0xFF00D4FF),
                     modifier = Modifier.size(12.dp)
@@ -627,12 +632,14 @@ fun HourlyForecastItem(
 
 @Composable
 fun DailyForecastSection(dailyForecast: List<com.weatherapp.data.model.DailyForecast>) {
+    val density = LocalDensity.current
+
     LiquidGlassCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
-        elevation = 12.dp.toPx(),
-        cornerRadius = 24.dp.toPx()
+        elevation = with(density) { 12.dp.toPx() },
+        cornerRadius = with(density) { 24.dp.toPx() }
     ) {
         Column(
             modifier = Modifier.padding(16.dp)
@@ -644,13 +651,13 @@ fun DailyForecastSection(dailyForecast: List<com.weatherapp.data.model.DailyFore
                 color = Color.White
             )
 
-            androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-            androidx.compose.foundation.lazy.LazyColumn(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(dailyForecast) { day ->
+                dailyForecast.forEach { day ->
                     DailyForecastItem(day = day)
                 }
             }
@@ -683,8 +690,8 @@ fun DailyForecastItem(day: com.weatherapp.data.model.DailyForecast) {
                 modifier = Modifier.width(80.dp)
             )
 
-            androidx.compose.foundation.Image(
-                painter = androidx.compose.ui.res.painterResource(
+            Image(
+                painter = painterResource(
                     id = getWeatherIcon(day.icon, false)
                 ),
                 contentDescription = day.condition,
@@ -707,8 +714,8 @@ fun DailyForecastItem(day: com.weatherapp.data.model.DailyForecast) {
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                androidx.compose.material3.Icon(
-                    painter = androidx.compose.ui.res.painterResource(id = R.drawable.ic_rain),
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_rain),
                     contentDescription = "",
                     tint = Color(0xFF00D4FF),
                     modifier = Modifier.size(16.dp)
@@ -745,13 +752,14 @@ fun DailyForecastItem(day: com.weatherapp.data.model.DailyForecast) {
 fun AirQualitySection(airQuality: com.weatherapp.data.model.AirQuality) {
     val aqiColor = getAQIColor(airQuality.aqi)
     val aqiDescription = getAQIDescription(airQuality.aqi)
+    val density = LocalDensity.current
 
     LiquidGlassCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
-        elevation = 12.dp.toPx(),
-        cornerRadius = 24.dp.toPx(),
+        elevation = with(density) { 12.dp.toPx() },
+        cornerRadius = with(density) { 24.dp.toPx() },
         borderColor = aqiColor.copy(alpha = 0.3f)
     ) {
         Column(
@@ -791,27 +799,51 @@ fun AirQualitySection(airQuality: com.weatherapp.data.model.AirQuality) {
                 color = Color.White.copy(alpha = 0.7f)
             )
 
-            androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             // Pollutants grid
-            androidx.compose.foundation.layout.Row(
+            Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                PollutantItem("PM2.5", "${airQuality.pm25.toStringAsFixed(1)} μg/m³", aqiColor)
-                PollutantItem("PM10", "${airQuality.pm10.toStringAsFixed(1)} μg/m³", aqiColor)
-                PollutantItem("O₃", "${airQuality.o3.toStringAsFixed(1)} μg/m³", aqiColor)
-                PollutantItem("NO₂", "${airQuality.no2.toStringAsFixed(1)} μg/m³", aqiColor)
+                PollutantItem(
+                    label = "PM2.5",
+                    value = "${String.format(Locale.getDefault(), "%.1f", airQuality.pm25)} μg/m³",
+                    color = aqiColor,
+                    modifier = Modifier.weight(1f)
+                )
+                PollutantItem(
+                    label = "PM10",
+                    value = "${String.format(Locale.getDefault(), "%.1f", airQuality.pm10)} μg/m³",
+                    color = aqiColor,
+                    modifier = Modifier.weight(1f)
+                )
+                PollutantItem(
+                    label = "O₃",
+                    value = "${String.format(Locale.getDefault(), "%.1f", airQuality.o3)} μg/m³",
+                    color = aqiColor,
+                    modifier = Modifier.weight(1f)
+                )
+                PollutantItem(
+                    label = "NO₂",
+                    value = "${String.format(Locale.getDefault(), "%.1f", airQuality.no2)} μg/m³",
+                    color = aqiColor,
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
     }
 }
 
 @Composable
-fun PollutantItem(label: String, value: String, color: Color) {
+fun PollutantItem(
+    label: String,
+    value: String,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
     Column(
-        modifier = Modifier
-            .weight(1f)
+        modifier = modifier
             .padding(12.dp)
             .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(12.dp)),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -822,7 +854,7 @@ fun PollutantItem(label: String, value: String, color: Color) {
             fontWeight = FontWeight.W600,
             color = Color.White.copy(alpha = 0.6f)
         )
-        androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = value,
             fontSize = 13.sp,
@@ -834,12 +866,14 @@ fun PollutantItem(label: String, value: String, color: Color) {
 
 @Composable
 fun WeatherDetailsGrid(weather: com.weatherapp.data.model.CurrentWeather) {
+    val density = LocalDensity.current
+
     LiquidGlassCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
-        elevation = 12.dp.toPx(),
-        cornerRadius = 24.dp.toPx()
+        elevation = with(density) { 12.dp.toPx() },
+        cornerRadius = with(density) { 24.dp.toPx() }
     ) {
         Column(
             modifier = Modifier.padding(16.dp)
@@ -851,9 +885,9 @@ fun WeatherDetailsGrid(weather: com.weatherapp.data.model.CurrentWeather) {
                 color = Color.White
             )
 
-            androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            androidx.compose.foundation.layout.Row(
+            Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -861,19 +895,21 @@ fun WeatherDetailsGrid(weather: com.weatherapp.data.model.CurrentWeather) {
                     icon = R.drawable.ic_humidity,
                     label = "Humidity",
                     value = "${weather.humidity}%",
-                    color = Color(0xFF00D4FF)
+                    color = Color(0xFF00D4FF),
+                    modifier = Modifier.weight(1f)
                 )
                 DetailItem(
                     icon = R.drawable.ic_wind,
                     label = "Wind",
-                    value = "${weather.windSpeed.toStringAsFixed(1)} m/s",
-                    color = Color(0xFF00FFB3)
+                    value = "${String.format(Locale.getDefault(), "%.1f", weather.windSpeed)} m/s",
+                    color = Color(0xFF00FFB3),
+                    modifier = Modifier.weight(1f)
                 )
             }
 
-            androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-            androidx.compose.foundation.layout.Row(
+            Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -881,39 +917,43 @@ fun WeatherDetailsGrid(weather: com.weatherapp.data.model.CurrentWeather) {
                     icon = R.drawable.ic_pressure,
                     label = "Pressure",
                     value = "${weather.pressure} hPa",
-                    color = Color(0xFFFFD600)
+                    color = Color(0xFFFFD600),
+                    modifier = Modifier.weight(1f)
                 )
                 DetailItem(
                     icon = R.drawable.ic_visibility,
                     label = "Visibility",
-                    value = "${(weather.visibility / 1000).toStringAsFixed(1)} km",
-                    color = Color(0xFFFF6B6B)
+                    value = "${String.format(Locale.getDefault(), "%.1f", weather.visibility / 1000.0)} km",
+                    color = Color(0xFFFF6B6B),
+                    modifier = Modifier.weight(1f)
                 )
             }
 
-            androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-            androidx.compose.foundation.layout.Row(
+            Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 DetailItem(
                     icon = R.drawable.ic_sunrise,
                     label = "Sunrise",
-                    value = formatTime(weather.sunrise * 1000),
-                    color = Color(0xFFFF9F43)
+                    value = formatTime(weather.sunrise.toLong() * 1000L),
+                    color = Color(0xFFFF9F43),
+                    modifier = Modifier.weight(1f)
                 )
                 DetailItem(
                     icon = R.drawable.ic_sunset,
                     label = "Sunset",
-                    value = formatTime(weather.sunset * 1000),
-                    color = Color(0xFFEE5A24)
+                    value = formatTime(weather.sunset.toLong() * 1000L),
+                    color = Color(0xFFEE5A24),
+                    modifier = Modifier.weight(1f)
                 )
             }
 
-            androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-            androidx.compose.foundation.layout.Row(
+            Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -921,13 +961,15 @@ fun WeatherDetailsGrid(weather: com.weatherapp.data.model.CurrentWeather) {
                     icon = R.drawable.ic_cloud,
                     label = "Cloudiness",
                     value = "${weather.cloudiness}%",
-                    color = Color(0xFF74B9FF)
+                    color = Color(0xFF74B9FF),
+                    modifier = Modifier.weight(1f)
                 )
                 DetailItem(
                     icon = R.drawable.ic_uv,
                     label = "UV Index",
                     value = "${weather.uvIndex.roundToInt()} (${com.weatherapp.data.model.getUVDescription(weather.uvIndex)})",
-                    color = Color(0xFFFDCB6E)
+                    color = Color(0xFFFDCB6E),
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
@@ -939,11 +981,11 @@ fun DetailItem(
     icon: Int,
     label: String,
     value: String,
-    color: Color
+    color: Color,
+    modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = Modifier
-            .weight(1f)
+        modifier = modifier
             .padding(12.dp)
             .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(16.dp)),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -955,15 +997,15 @@ fun DetailItem(
                 .padding(8.dp),
             contentAlignment = Alignment.Center
         ) {
-            androidx.compose.material3.Icon(
-                painter = androidx.compose.ui.res.painterResource(id = icon),
+            Icon(
+                painter = painterResource(id = icon),
                 contentDescription = "",
                 tint = color,
                 modifier = Modifier.size(24.dp)
             )
         }
 
-        androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         Text(
             text = label,
@@ -972,7 +1014,7 @@ fun DetailItem(
             color = Color.White.copy(alpha = 0.6f)
         )
 
-        androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(4.dp))
 
         Text(
             text = value,
@@ -998,7 +1040,7 @@ fun LoadingWeatherScreen() {
                 progress = 0.5f
             )
 
-            androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             Text(
                 text = "Loading weather...",
@@ -1011,6 +1053,8 @@ fun LoadingWeatherScreen() {
 
 @Composable
 fun ErrorScreen(error: String, onRetry: () -> Unit) {
+    val density = LocalDensity.current
+
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
@@ -1019,21 +1063,21 @@ fun ErrorScreen(error: String, onRetry: () -> Unit) {
             modifier = Modifier
                 .padding(32.dp)
                 .fillMaxWidth(),
-            elevation = 16.dp.toPx(),
-            cornerRadius = 24.dp.toPx()
+            elevation = with(density) { 16.dp.toPx() },
+            cornerRadius = with(density) { 24.dp.toPx() }
         ) {
             Column(
                 modifier = Modifier.padding(32.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                androidx.compose.material3.Icon(
-                    painter = androidx.compose.ui.res.painterResource(id = R.drawable.ic_error),
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_error),
                     contentDescription = "",
                     tint = Color(0xFFFF6B6B),
                     modifier = Modifier.size(64.dp)
                 )
 
-                androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
                     text = "Unable to load weather",
@@ -1043,7 +1087,7 @@ fun ErrorScreen(error: String, onRetry: () -> Unit) {
                     textAlign = TextAlign.Center
                 )
 
-                androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
                     text = error,
@@ -1052,7 +1096,7 @@ fun ErrorScreen(error: String, onRetry: () -> Unit) {
                     textAlign = TextAlign.Center
                 )
 
-                androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(24.dp))
 
                 LiquidGlassButton(
                     modifier = Modifier.fillMaxWidth(),
