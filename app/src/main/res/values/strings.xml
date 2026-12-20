@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">WeatherApp</string>
+    <string name="loading_weather">Loading weather...</string>
+    <string name="error_loading">Unable to load weather data</string>
+    <string name="retry">Try Again</string>
+    <string name="hourly_forecast">Hourly Forecast</string>
+    <string name="daily_forecast">7-Day Forecast</string>
+    <string name="air_quality">Air Quality</string>
+    <string name="details">Details</string>
+    <string name="humidity">Humidity</string>
+    <string name="wind">Wind</string>
+    <string name="pressure">Pressure</string>
+    <string name="visibility">Visibility</string>
+    <string name="sunrise">Sunrise</string>
+    <string name="sunset">Sunset</string>
+    <string name="cloudiness">Cloudiness</string>
+    <string name="uv_index">UV Index</string>
+    <string name="feels_like">Feels like</string>
+    <string name="high_low">H:%1$s L:%2$s</string>
+    <string name="change_location">Change Location</string>
+    <string name="search_hint">Search city...</string>
+    <string name="current_location">Current Location</string>
+    <string name="saved_locations">Saved Locations</string>
+    <string name="add_location">Add Location</string>
+    <string name="delete_location">Delete</string>
+    <string name="set_current">Set as Current</string>
+</resources>
