@@ -402,7 +402,7 @@ fun CurrentWeatherCard(
     LiquidGlassCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, top = 16.dp, bottom = 8.dp)
+            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp)
             .height(320.dp),
         elevation = with(density) { 16.dp.toPx() },
         cornerRadius = with(density) { 32.dp.toPx() }
@@ -552,7 +552,7 @@ fun HourlyForecastSection(hourlyForecast: List<com.weatherapp.data.model.HourlyF
             ) {
                 androidx.compose.foundation.lazy.itemsIndexed(hourlyForecast.take(12)) { index, hour ->
                     val isFirst = index == 0
-                    val timeText = if (isFirst) "Now" else formatTime(hour.time.toLong() * 1000L)
+                    val timeText = if (isFirst) "Now" else (hour.time.toLong() * 1000L).formatTime()
 
                     HourlyForecastItem(
                         time = timeText,
@@ -669,7 +669,7 @@ fun DailyForecastSection(dailyForecast: List<com.weatherapp.data.model.DailyFore
 
 @Composable
 fun DailyForecastItem(day: com.weatherapp.data.model.DailyForecast) {
-    val dateText = formatDate(day.date)
+    val dateText = day.date.formatDate()
     val isToday = dateText == "Today"
 
     Row(
@@ -940,14 +940,14 @@ fun WeatherDetailsGrid(weather: com.weatherapp.data.model.CurrentWeather) {
                 DetailItem(
                     icon = R.drawable.ic_sunrise,
                     label = "Sunrise",
-                    value = formatTime(weather.sunrise.toLong() * 1000L),
+                    value = (weather.sunrise.toLong() * 1000L).formatTime(),
                     color = Color(0xFFFF9F43),
                     modifier = Modifier.weight(1f)
                 )
                 DetailItem(
                     icon = R.drawable.ic_sunset,
                     label = "Sunset",
-                    value = formatTime(weather.sunset.toLong() * 1000L),
+                    value = (weather.sunset.toLong() * 1000L).formatTime(),
                     color = Color(0xFFEE5A24),
                     modifier = Modifier.weight(1f)
                 )
