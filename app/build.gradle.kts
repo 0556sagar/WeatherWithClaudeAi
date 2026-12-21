@@ -56,6 +56,11 @@ dependencies {
     // aur XML theme-linking ke liye kaam nahi aata.
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.2")
+    // "collectAsStateWithLifecycle()" ka import androidx.lifecycle.compose se hai — ye function
+    // lifecycle-runtime-ktx me NAHI hota, alag artifact "lifecycle-runtime-compose" me hota hai.
+    // Ye missing tha, isliye WeatherScreen.kt me "Unresolved reference: collectAsStateWithLifecycle"
+    // (aur isi wajah se cascade ho kar "Unresolved reference: it" jaisi 20+ errors) aa rahi thi.
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.2")
     implementation("androidx.activity:activity-compose:1.9.0")
     implementation("androidx.compose.ui:ui:1.6.4")
     implementation("androidx.compose.ui:ui-graphics:1.6.4")
