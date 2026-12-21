@@ -1,19 +1,23 @@
 package com.weatherapp.ui.theme
 
 import android.app.Activity
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsControllerCompat
 
+// Material3 ke darkColorScheme()/lightColorScheme() me "shadow" naam ka koi parameter hai hi
+// nahi (M3 color roles me shadow ek defined slot nahi hai) — pehle yahan "shadow = ..." bhi
+// pass ho raha tha, jo "Cannot find a parameter with this name: shadow" compile error deta tha.
 private val DarkColorScheme = darkColorScheme(
     primary = Color(0xFF00D4FF),
     primaryContainer = Color(0xFF001F33),
@@ -34,7 +38,6 @@ private val DarkColorScheme = darkColorScheme(
     onSurfaceVariant = Color(0xFFB0B8D0),
     outline = Color(0xFF2A344A),
     outlineVariant = Color(0xFF1E273A),
-    shadow = Color(0xFF000000),
     scrim = Color(0xFF000000),
     inverseSurface = Color(0xFFE8ECF4),
     inverseOnSurface = Color(0xFF0A0E17),
@@ -61,11 +64,68 @@ private val LightColorScheme = lightColorScheme(
     onSurfaceVariant = Color(0xFF3A4256),
     outline = Color(0xFF6F788C),
     outlineVariant = Color(0xFFB0B8D0),
-    shadow = Color(0xFF000000),
     scrim = Color(0xFF000000),
     inverseSurface = Color(0xFF0A0E17),
     inverseOnSurface = Color(0xFFE8ECF4),
     inversePrimary = Color(0xFF00D4FF),
+)
+
+// Pehle yahan "object Typography" aur "object Shapes" naam se custom helper objects the, jo
+// isi file ke andar "androidx.compose.material3.Typography" aur "...Shapes" ke naam se clash
+// kar rahe the. Neeche MaterialTheme() ko "typography = Typography" diya ja raha tha — Kotlin
+// usi file ke custom object ko resolve kar leta hai (androidx wale type ki jagah), isliye type
+// mismatch error aata tha. Ab seedhe asli androidx.compose.material3.Typography/Shapes instances
+// bana rahe hain, taaki koi naam-takraav na ho.
+private val AppTypography = androidx.compose.material3.Typography(
+    displayLarge = androidx.compose.material3.Typography().displayLarge.copy(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.W900,
+        letterSpacing = (-1.5).sp
+    ),
+    displayMedium = androidx.compose.material3.Typography().displayMedium.copy(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.W800,
+        letterSpacing = (-0.5).sp
+    ),
+    headlineLarge = androidx.compose.material3.Typography().headlineLarge.copy(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.W700
+    ),
+    headlineMedium = androidx.compose.material3.Typography().headlineMedium.copy(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.W600
+    ),
+    titleLarge = androidx.compose.material3.Typography().titleLarge.copy(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.W600
+    ),
+    titleMedium = androidx.compose.material3.Typography().titleMedium.copy(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.W500
+    ),
+    bodyLarge = androidx.compose.material3.Typography().bodyLarge.copy(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.W400
+    ),
+    bodyMedium = androidx.compose.material3.Typography().bodyMedium.copy(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.W400
+    ),
+    labelLarge = androidx.compose.material3.Typography().labelLarge.copy(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.W600
+    )
+)
+
+// androidx.compose.material3.Shapes me koi "full" slot nahi hota (sirf extraSmall..extraLarge),
+// isliye purane "full = RoundedCornerShape(999.dp)" ko yahan nahi rakha — kahin use bhi nahi ho
+// raha tha.
+private val AppShapes = androidx.compose.material3.Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp)
 )
 
 @Composable
@@ -90,58 +150,8 @@ fun WeatherAppTheme(
 
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = Typography,
-        shapes = Shapes,
+        typography = AppTypography,
+        shapes = AppShapes,
         content = content
     )
-}
-
-object Typography {
-    val displayLarge = androidx.compose.material3.Typography().displayLarge.copy(
-        fontFamily = androidx.compose.ui.text.font.FontFamily.Default,
-        fontWeight = androidx.compose.ui.text.font.FontWeight.W900,
-        letterSpacing = (-1.5).sp
-    )
-    val displayMedium = androidx.compose.material3.Typography().displayMedium.copy(
-        fontFamily = androidx.compose.ui.text.font.FontFamily.Default,
-        fontWeight = androidx.compose.ui.text.font.FontWeight.W800,
-        letterSpacing = (-0.5).sp
-    )
-    val headlineLarge = androidx.compose.material3.Typography().headlineLarge.copy(
-        fontFamily = androidx.compose.ui.text.font.FontFamily.Default,
-        fontWeight = androidx.compose.ui.text.font.FontWeight.W700
-    )
-    val headlineMedium = androidx.compose.material3.Typography().headlineMedium.copy(
-        fontFamily = androidx.compose.ui.text.font.FontFamily.Default,
-        fontWeight = androidx.compose.ui.text.font.FontWeight.W600
-    )
-    val titleLarge = androidx.compose.material3.Typography().titleLarge.copy(
-        fontFamily = androidx.compose.ui.text.font.FontFamily.Default,
-        fontWeight = androidx.compose.ui.text.font.FontWeight.W600
-    )
-    val titleMedium = androidx.compose.material3.Typography().titleMedium.copy(
-        fontFamily = androidx.compose.ui.text.font.FontFamily.Default,
-        fontWeight = androidx.compose.ui.text.font.FontWeight.W500
-    )
-    val bodyLarge = androidx.compose.material3.Typography().bodyLarge.copy(
-        fontFamily = androidx.compose.ui.text.font.FontFamily.Default,
-        fontWeight = androidx.compose.ui.text.font.FontWeight.W400
-    )
-    val bodyMedium = androidx.compose.material3.Typography().bodyMedium.copy(
-        fontFamily = androidx.compose.ui.text.font.FontFamily.Default,
-        fontWeight = androidx.compose.ui.text.font.FontWeight.W400
-    )
-    val labelLarge = androidx.compose.material3.Typography().labelLarge.copy(
-        fontFamily = androidx.compose.ui.text.font.FontFamily.Default,
-        fontWeight = androidx.compose.ui.text.font.FontWeight.W600
-    )
-}
-
-object Shapes {
-    val extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
-    val small = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
-    val medium = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
-    val large = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
-    val extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(32.dp)
-    val full = androidx.compose.foundation.shape.RoundedCornerShape(999.dp)
 }
