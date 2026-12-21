@@ -5,6 +5,10 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -24,6 +28,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -170,7 +175,13 @@ fun WeatherScreen(
         if (isLoading && currentWeather == null) {
             LoadingWeatherScreen()
         } else if (error != null) {
-            ErrorScreen(error = error, onRetry = { viewModel.refreshWeather() })
+            // "error" ek "by ... collectAsStateWithLifecycle()" delegated property hai — Kotlin
+            // aise property ko custom-getter maanta hai, isliye "error != null" check karne ke
+            // baad bhi seedha smart-cast nahi hota. Ek local val me copy karke smart-cast milta hai.
+            val currentError = error
+            if (currentError != null) {
+                ErrorScreen(error = currentError, onRetry = { viewModel.refreshWeather() })
+            }
         } else if (locationUnavailable && currentWeather == null) {
             ErrorScreen(
                 error = "Location permission na milne ya GPS off hone ki wajah se weather load nahi ho paya. " +
@@ -550,7 +561,7 @@ fun HourlyForecastSection(hourlyForecast: List<com.weatherapp.data.model.HourlyF
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                androidx.compose.foundation.lazy.itemsIndexed(hourlyForecast.take(12)) { index, hour ->
+                itemsIndexed(hourlyForecast.take(12)) { index, hour ->
                     val isFirst = index == 0
                     val timeText = if (isFirst) "Now" else (hour.time.toLong() * 1000L).formatTime()
 
@@ -1154,20 +1165,20 @@ fun WeatherBackgroundParticles(condition: String) {
         }
     }
 
-    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "particles")
+    val transition = rememberInfiniteTransition(label = "particles")
     val cycle by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            animation = tween(durationMillis = 9000, easing = androidx.compose.animation.core.LinearEasing)
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 9000, easing = LinearEasing)
         ),
         label = "particle_cycle"
     )
     val drift by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            animation = tween(durationMillis = 20000, easing = androidx.compose.animation.core.LinearEasing)
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 20000, easing = LinearEasing)
         ),
         label = "fog_drift"
     )
